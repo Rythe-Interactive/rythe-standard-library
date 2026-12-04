@@ -8,8 +8,8 @@ namespace rsl
     {
         meow_u128 meow = MeowHash(MeowDefaultSeed, bytes.size(), bytes.data());
         return content_hash{
-            .size = bytes.size(),
             .value = unaligned_load<id128>(&meow),
+            .size = bytes.size(),
         };
     }
 
@@ -35,8 +35,8 @@ namespace rsl
     {
         meow_u128 meow = MeowEnd(reinterpret_cast<meow_state*>(&hashState.internalState), nullptr);
         return content_hash{
-            .size = hashState.size,
             .value = unaligned_load<id128>(&meow),
+            .size = hashState.size,
         };
     }
 } // namespace rsl

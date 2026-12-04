@@ -4,6 +4,9 @@
 
 namespace rsl
 {
+    // TODO(Glyn): cleanup this file
+    // TODO(Glyn): dynamic_any
+
     template <size_type MaxSize>
     class any
     {
@@ -18,8 +21,15 @@ namespace rsl
 
         any(const any& other) { memcpy(m_data, other.m_data, sizeof(other.m_data)); }
 
+        template <size_type OtherMaxSize>
+        any(const any<OtherMaxSize>& other)
+        {
+            static_assert(OtherMaxSize <= MaxSize, "Other any cannot fit in this any.");
+            memcpy(m_data, other.m_data, sizeof(other.MaxSize));
+        }
+
         any(any&& other) noexcept
-            : m_data(move(other.m_data))
+            : m_data(move(other.m_data)) // TODO(Glyn): this is so wrong...
         {
         }
 
@@ -52,7 +62,7 @@ namespace rsl
         any& operator=(any&& other) noexcept
         {
             reset();
-            m_data = move(other.m_data);
+            m_data = move(other.m_data); // TODO(Glyn): this is so wrong...
             return *this;
         }
 
@@ -86,12 +96,12 @@ namespace rsl
             other = tmp;
         }
 
-        [[nodiscard]] bool has_value() const noexcept { return m_data != nullptr; }
+        [[nodiscard]] bool has_value() const noexcept { return m_data != nullptr; } // TODO(Glyn): this doesn't work, duh..
 
         template <class Decayed>
         [[nodiscard]] const Decayed* cast() const noexcept
         {
-            return reinterpret_cast<const Decayed*>(&m_data);
+            return reinterpret_cast<const Decayed*>(&m_data); // TODO(Glyn): this is so unsafe... pls add some type safety
         }
 
         template <class Decayed>

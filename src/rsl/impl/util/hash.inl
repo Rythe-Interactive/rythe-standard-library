@@ -375,7 +375,7 @@ namespace rsl
 
     inline constexpr bool operator==(const content_hash& lhs, const content_hash& rhs) noexcept
     {
-        return lhs.size == rhs.size && lhs.value.u64[0] == rhs.value.u64[0] && lhs.value.u64[1] == rhs.value.u64[1];
+        return lhs.size == rhs.size && lhs.value.data64[0] == rhs.value.data64[0] && lhs.value.data64[1] == rhs.value.data64[1];
     }
     constexpr bool operator!=(const content_hash& lhs, const content_hash& rhs) noexcept
     {

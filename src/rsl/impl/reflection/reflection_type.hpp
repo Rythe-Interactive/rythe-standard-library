@@ -39,10 +39,10 @@ namespace rsl::rfl
 
     struct type_node
     {
-        array_view<const attribute_node> attributes;
-        array_view<const type_node> types;
-        array_view<const field_node> fields;
-        array_view<const function_node> functions;
+        //array_view<const attribute_node> attributes;
+        //array_view<const type_node> types;
+        //array_view<const field_node> fields;
+        //array_view<const function_node> functions;
     };
 }
 

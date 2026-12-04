@@ -3,6 +3,8 @@
 
 namespace rsl
 {
+    constexpr size_type max_attribute_size = 32ull;
+
 #pragma region ////////////////////////////////// Special builtin attributes ///////////////////////////////////
 
     struct custom_attribute {};
@@ -18,4 +20,6 @@ namespace rsl
 #pragma endregion
 
     struct [[rsl_reflect(custom_attribute)]] dont_serialize {};
+
+    struct [[rsl_reflect(custom_attribute)]] test_attribute {};
 }

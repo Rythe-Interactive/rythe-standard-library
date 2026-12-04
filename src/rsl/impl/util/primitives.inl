@@ -164,6 +164,8 @@ namespace rsl
         uint64 customC : 62;
     };
 
+    
+RYTHE_MSVC_SUPPRESS_WARNING_WITH_PUSH(4201)
     union alignas(16) guid_type
     {
         id128 id;
@@ -177,10 +179,11 @@ namespace rsl
             uint64 dataA : 48;
             uint64 version : 4;
             uint64 dataB : 12;
-            uint64 variant : 2 = 0b10;
+            uint64 variant : 2;
             uint64 dataC : 62;
         };
     };
+RYTHE_MSVC_SUPPRESS_WARNING_POP
 
     constexpr bool operator==(const guid_type& lhs, const guid_type& rhs) noexcept
     {
@@ -190,96 +193,119 @@ namespace rsl
     constexpr guid_type invalid_guid = { .id = { .data64 = { 0ull, 0ull } } };
     constexpr guid_type max_guid = { .id = { .data64 = { 0xFFFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull } } };
 
+    namespace internal
+    {
+        constexpr bool is_hex_char(const char value) noexcept
+        {
+            return ((value >= '0') && (value <= '9')) || ((value >= 'a') && (value <= 'f')) || ((value >= 'A') && (value <= 'F'));
+        }
+
+        constexpr uint8 parse_hex_nibble(const char value) noexcept
+        {
+            if ((value >= '0') && (value <= '9'))
+            {
+                return static_cast<uint8>(value - '0');
+            }
+            else if ((value >= 'a') && (value <= 'f'))
+            {
+                return static_cast<uint8>(10 + value - 'a');
+            }
+            else if ((value >= 'A') && (value <= 'F'))
+            {
+                return static_cast<uint8>(10 + value - 'A');
+            }
+
+            return 0u;
+        }
+
+        constexpr uint8 parse_hex_byte(cstring str) noexcept
+        {
+            return static_cast<uint8>(parse_hex_nibble(str[0u]) << 4u) + parse_hex_nibble(str[1u]);
+        }
+    }
+
+    // xxxxxxxx-xxxx-Vxxx-wxxx-xxxxxxxxxxxx
+    constexpr id128 parse_id128(cstring str, size_type size) noexcept
+    {
+        // It's hard to beat asm of simple code
+        if (
+            size == 36ull &&
+            internal::is_hex_char(str[0]) &&
+            internal::is_hex_char(str[1]) &&
+            internal::is_hex_char(str[2]) &&
+            internal::is_hex_char(str[3]) &&
+            internal::is_hex_char(str[4]) &&
+            internal::is_hex_char(str[5]) &&
+            internal::is_hex_char(str[6]) &&
+            internal::is_hex_char(str[7]) &&
+            str[8] == '-' &&
+            internal::is_hex_char(str[9]) &&
+            internal::is_hex_char(str[10]) &&
+            internal::is_hex_char(str[11]) &&
+            internal::is_hex_char(str[12]) &&
+            str[13] == '-' &&
+            internal::is_hex_char(str[14]) &&
+            internal::is_hex_char(str[15]) &&
+            internal::is_hex_char(str[16]) &&
+            internal::is_hex_char(str[17]) &&
+            str[18] == '-' &&
+            internal::is_hex_char(str[19]) &&
+            internal::is_hex_char(str[20]) &&
+            internal::is_hex_char(str[21]) &&
+            internal::is_hex_char(str[22]) &&
+            str[23] == '-' &&
+            internal::is_hex_char(str[24]) &&
+            internal::is_hex_char(str[25]) &&
+            internal::is_hex_char(str[26]) &&
+            internal::is_hex_char(str[27]) &&
+            internal::is_hex_char(str[28]) &&
+            internal::is_hex_char(str[29]) &&
+            internal::is_hex_char(str[30]) &&
+            internal::is_hex_char(str[31]) &&
+            internal::is_hex_char(str[32]) &&
+            internal::is_hex_char(str[33]) &&
+            internal::is_hex_char(str[34]) &&
+            internal::is_hex_char(str[35])
+            )
+        {
+            return { .data8 = {
+                    internal::parse_hex_byte(str + 0ull),
+                    internal::parse_hex_byte(str + 2ull),
+                    internal::parse_hex_byte(str + 4ull),
+                    internal::parse_hex_byte(str + 6ull),
+                    internal::parse_hex_byte(str + 9ull),
+                    internal::parse_hex_byte(str + 11ull),
+                    internal::parse_hex_byte(str + 14ull),
+                    internal::parse_hex_byte(str + 16ull),
+                    internal::parse_hex_byte(str + 19ull),
+                    internal::parse_hex_byte(str + 21ull),
+                    internal::parse_hex_byte(str + 24ull),
+                    internal::parse_hex_byte(str + 26ull),
+                    internal::parse_hex_byte(str + 28ull),
+                    internal::parse_hex_byte(str + 30ull),
+                    internal::parse_hex_byte(str + 32ull),
+                    internal::parse_hex_byte(str + 34ull),
+            } };
+        }
+
+        return {};
+    }
+
     inline namespace literals
     {
+
+        // xxxxxxxx-xxxx-Vxxx-wxxx-xxxxxxxxxxxx
+        consteval id128 operator""_id128(cstring str, size_type size) noexcept
+        {
+            return parse_id128(str, size);
+        }
+
         // xxxxxxxx-xxxx-Vxxx-wxxx-xxxxxxxxxxxx
         consteval guid_type operator""_guid(cstring str, size_type size) noexcept
         {
-            const auto isHexChar = [](const char value)
+            if ((str[14] >= '1' && str[14] <= '8') || (str[14] == 'f' || str[14] == 'F'))
             {
-                return ((value >= '0') && (value <= '9')) || ((value >= 'a') && (value <= 'f')) || ((value >= 'A') && (value <= 'F'));
-            };
-            const auto parseHexByte = [](cstring str) -> uint8
-            {
-                const auto parseHexNibble = [](const char value) -> uint8
-                {
-                    if ((value >= '0') && (value <= '9'))
-                    {
-                        return uint8{ value - '0' };
-                    }
-                    else if ((value >= 'a') && (value <= 'f'))
-                    {
-                        return uint8{ 10 + value - 'a' };
-                    }
-                    else if ((value >= 'A') && (value <= 'F'))
-                    {
-                        return uint8{ 10 + value - 'A' };
-                    }
-
-                    return 0u;
-                };
-
-                return uint8{ (parseHexNibble(str[0u]) << 4u) + parseHexNibble(str[1u]) };
-            };
-
-            if (
-                size == 36ull &&
-                isHexChar(str[0]) &&
-                isHexChar(str[1]) &&
-                isHexChar(str[2]) &&
-                isHexChar(str[3]) &&
-                isHexChar(str[4]) &&
-                isHexChar(str[5]) &&
-                isHexChar(str[6]) &&
-                isHexChar(str[7]) &&
-                str[8] == '-' &&
-                isHexChar(str[9]) &&
-                isHexChar(str[10]) &&
-                isHexChar(str[11]) &&
-                isHexChar(str[12]) &&
-                str[8] == '-' &&
-                ((str[14] >= '1' && str[14] <= '8') || (str[14] == 'f' || str[14] == 'F')) &&
-                isHexChar(str[15]) &&
-                isHexChar(str[16]) &&
-                isHexChar(str[17]) &&
-                str[8] == '-' &&
-                isHexChar(str[19]) &&
-                isHexChar(str[20]) &&
-                isHexChar(str[21]) &&
-                isHexChar(str[22]) &&
-                str[8] == '-' &&
-                isHexChar(str[24]) &&
-                isHexChar(str[25]) &&
-                isHexChar(str[26]) &&
-                isHexChar(str[27]) &&
-                isHexChar(str[28]) &&
-                isHexChar(str[29]) &&
-                isHexChar(str[30]) &&
-                isHexChar(str[31]) &&
-                isHexChar(str[32]) &&
-                isHexChar(str[33]) &&
-                isHexChar(str[34]) &&
-                isHexChar(str[35])
-                )
-            {
-                return { .id = { .data8 = {
-                                         parseHexByte(str + 0ull),
-                                         parseHexByte(str + 2ull),
-                                         parseHexByte(str + 4ull),
-                                         parseHexByte(str + 6ull),
-                                         parseHexByte(str + 9ull),
-                                         parseHexByte(str + 11ull),
-                                         parseHexByte(str + 14ull),
-                                         parseHexByte(str + 16ull),
-                                         parseHexByte(str + 19ull),
-                                         parseHexByte(str + 21ull),
-                                         parseHexByte(str + 24ull),
-                                         parseHexByte(str + 26ull),
-                                         parseHexByte(str + 28ull),
-                                         parseHexByte(str + 30ull),
-                                         parseHexByte(str + 32ull),
-                                         parseHexByte(str + 34ull),
-                                 } } };
+                return { .id = parse_id128(str, size) };
             }
 
             return invalid_guid;
