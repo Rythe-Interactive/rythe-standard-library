@@ -146,6 +146,12 @@ namespace rsl
         }
     }
 
+    // xxxxxxxx-xxxx-Vxxx-wxxx-xxxxxxxxxxxx
+    constexpr id128 parse_id128(rsl::string_view str) noexcept
+    {
+        return parse_id128(str.data(), str.size());
+    }
+
     // TODO(Glyn): Move these to their own header
     template <
             contiguous_container_like ArrayType,
@@ -408,7 +414,15 @@ namespace rsl
         requires has_begin<Container, any_type()> && has_end<Container, any_type()> && invert<has_data<Container, any_type()>>
     [[nodiscard]] constexpr auto view(Container&& container) noexcept
     {
-        return iterator_view<container_value_type<Container>, container_iter_type<Container>>(container.begin(), container.end());
+        return iterator_view<container_iter_type<Container>, container_const_iter_type<Container>>(container.begin(), container.end());
+    }
+
+    template <typename Container>
+        requires has_rbegin<Container, any_type()> && has_rend<Container, any_type()>
+    [[nodiscard]] constexpr auto reverse_view(Container&& container) noexcept
+    {
+        return iterator_view<container_reverse_iter_type<Container>, container_const_reverse_iter_type<Container>>(
+                container.rbegin(), container.rend());
     }
 } // namespace rsl
 

@@ -68,6 +68,15 @@ namespace rsl
     using container_iter_type = decltype(declval<T>().begin());
 
     template<typename T>
+    using container_const_iter_type = decltype(declval<T>().cbegin());
+
+    template<typename T>
+    using container_reverse_iter_type = decltype(declval<T>().rbegin());
+
+    template<typename T>
+    using container_const_reverse_iter_type = decltype(declval<T>().crbegin());
+
+    template<typename T>
     using container_value_type = iter_value_t<container_iter_type<T>>;
 
     template <typename T>

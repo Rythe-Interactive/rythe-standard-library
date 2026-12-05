@@ -6,11 +6,13 @@ namespace rsl
 {
     content_hash hash_content(byte_view bytes) noexcept
     {
-        meow_u128 meow = MeowHash(MeowDefaultSeed, bytes.size(), bytes.data());
-        return content_hash{
-            .value = unaligned_load<id128>(&meow),
-            .size = bytes.size(),
-        };
+        hash_state hashState;
+        begin_content_hash(hashState);
+        append_content_hash(hashState, bytes);
+        return end_content_hash(hashState);
+
+        // Below causes buffer out of bounds read.
+        //meow_u128 meow = MeowHash(MeowDefaultSeed, bytes.size(), bytes.data());
     }
 
     static_assert(alignof(hash_state::internal_state) == alignof(meow_state));

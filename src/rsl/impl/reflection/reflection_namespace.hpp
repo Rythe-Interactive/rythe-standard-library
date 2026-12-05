@@ -19,7 +19,7 @@ namespace rsl::rfl
         namespace_builder add_namespace(string_view name);
 
         template <typename T>
-        namespace_builder add_field(string_view name, field_builder<T> field);
+        namespace_builder add_field(string_view name, T* ptr, rsl::array_view<rsl::any<rsl::max_attribute_size>> attributes);
 
         template <typename T>
         namespace_builder add_function(string_view name, T* ptr, rsl::array_view<rsl::any<rsl::max_attribute_size>> attributes);

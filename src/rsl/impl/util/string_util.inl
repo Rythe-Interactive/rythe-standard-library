@@ -4,7 +4,7 @@ namespace rsl
 {
     constexpr bool is_white_space(const char c) noexcept
     {
-        return c == white_space{};
+        return white_space{} == c;
     }
 
     template <weakly_equality_comparable_with<char> TokenType>
@@ -96,6 +96,16 @@ namespace rsl
         return join_strings_with(elements, Delimiter);
     }
 
+    constexpr bool string_starts_with(string_view str, string_view key) noexcept
+    {
+        return str.size() >= key.size() && str.subview(0ull, key.size()) == key;
+    }
+
+    constexpr bool string_ends_with(string_view str, string_view key) noexcept
+    {
+        return str.size() >= key.size() && str.subview(str.size() - key.size(), key.size()) == key;
+    }
+
     constexpr string_view trim_left(const string_view str) noexcept
     {
         return trim_left(str, white_space{});
@@ -169,5 +179,73 @@ namespace rsl
     constexpr string_view trim(const string_view str, Func&& comparer) noexcept
     {
         return trim_left(trim_right(str, comparer), comparer);
+    }
+
+    inline result<uint64> parse_uint64(string_view str) noexcept
+    {
+        uint64 number = 0ull;
+        uint64 orderOfMagnitude = 1ull;
+        for (const utf8 ch : reverse_view(str))
+        {
+            if (is_white_space(ch))
+            {
+                continue;
+            }
+
+            const uint8 digit = to_digit(ch);
+            if (digit == 0xFFu)
+            {
+                if (orderOfMagnitude == 1ull)
+                {
+                    return make_error(parse_error::invalid_string);
+                }
+                return make_partial_result<uint64>(make_error(parse_error::end_of_value_reached), number);
+            }
+            number += digit * orderOfMagnitude;
+            orderOfMagnitude *= 10ull;
+        }
+
+        if (orderOfMagnitude == 1ull)
+        {
+            return make_error(parse_error::invalid_string);
+        }
+
+        return number;
+    }
+
+    inline result<int64> parse_int64(string_view str) noexcept
+    {
+        const bool isNegative = str[0] == '-';
+        result<uint64> unsignedResult = parse_uint64(isNegative ? str.subview(1ull) : str);
+        if (unsignedResult.has_errors())
+        {
+            return unsignedResult.propagate();
+        }
+
+        const int64 result = narrowing_cast<int64>(unsignedResult.value());
+        return isNegative ? -result : result;
+    }
+
+    template <integer_type Integer>
+    result<Integer> parse_int(const string_view str) noexcept
+    {
+        if constexpr (is_unsigned_v<Integer>)
+        {
+            result<uint64> result = parse_uint64(str);
+            if (result.has_errors())
+            {
+                return result.propagate();
+            }
+            return narrowing_cast<Integer>(result.value());
+        }
+        else
+        {
+            result<int64> result = parse_int64(str);
+            if (result.has_errors())
+            {
+                return result.propagate();
+            }
+            return narrowing_cast<Integer>(result.value());
+        }
     }
 } // namespace rsl
