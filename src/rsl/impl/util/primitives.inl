@@ -117,6 +117,13 @@ namespace rsl
         uint8 data8[16];
     };
 
+    constexpr bool operator==(const id128& lhs, const id128& rhs) noexcept
+    {
+        return lhs.data64[0] == rhs.data64[0] && lhs.data64[1] == rhs.data64[1];
+    }
+
+    constexpr id128 zero_id_128 = { .data64 = { 0ull, 0ull } };
+
     struct alignas(16) guid_v4
     {
         uint64 randomA : 48;
@@ -187,10 +194,10 @@ RYTHE_MSVC_SUPPRESS_WARNING_POP
 
     constexpr bool operator==(const guid_type& lhs, const guid_type& rhs) noexcept
     {
-        return lhs.id.data64[0] == rhs.id.data64[0] && lhs.id.data64[1] == rhs.id.data64[1];
+        return lhs.id == rhs.id;
     }
 
-    constexpr guid_type invalid_guid = { .id = { .data64 = { 0ull, 0ull } } };
+    constexpr guid_type invalid_guid = { .id = zero_id_128 };
     constexpr guid_type max_guid = { .id = { .data64 = { 0xFFFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull } } };
 
     namespace internal
