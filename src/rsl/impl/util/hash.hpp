@@ -112,7 +112,7 @@ namespace rsl
     {
         id128 value;
         size_type size;
-        uint64 _padding;
+        uint64 _padding{};
     };
 
     [[nodiscard]] [[rythe_always_inline]] constexpr bool operator==(const content_hash& lhs, const content_hash& rhs) noexcept;

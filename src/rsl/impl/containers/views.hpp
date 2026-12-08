@@ -116,6 +116,12 @@ namespace rsl
     using byte_view = rsl::array_view<const byte>;
     using mutable_byte_view = rsl::array_view<byte>;
 
+    template<typename T>
+    byte_view get_byte_view(const T& value) noexcept
+    {
+        return byte_view::from_buffer(reinterpret_cast<const byte*>(&value), sizeof(T));
+    }
+
     inline namespace literals
     {
         [[nodiscard]] [[rythe_always_inline]] consteval string_view operator""_sv(const cstring str, const size_type size) noexcept
