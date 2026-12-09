@@ -34,98 +34,85 @@ namespace rsl::log::internal
 namespace fmt
 {
     template <>
-    struct formatter<rsl::math::float2>
+    struct formatter<rsl::math::float2> : formatter<float>
     {
-        char presentation = 'f';
-
-        constexpr const char* parse(format_parse_context& ctx)
-        {
-            return rsl::log::internal::parse_float(ctx, presentation);
-        }
-
         template <typename FormatContext>
         constexpr auto format(const rsl::math::float2& p, FormatContext& ctx)
         {
-            return format_to(
-                ctx.out(),
-                format_string<float, float>(presentation == 'f' ? "({:.1f}, {:.1f})" : "({:.1e}, {:.1e})"), p.x,
-                p.y
-            );
+            auto out = formatter<float>::format(p.x, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            return formatter<float>::format(p.y, ctx);
         }
     };
 
     template <>
-    struct formatter<rsl::math::int2>
+    struct formatter<rsl::math::int2> : formatter<int>
     {
-        constexpr const char* parse(format_parse_context& ctx) { return formatter<int>{}.parse(ctx); }
-
         template <typename FormatContext>
         auto format(const rsl::math::int2& p, FormatContext& ctx)
         {
-            return format_to(ctx.out(), "({}, {})", p.x, p.y);
+            auto out = formatter<int>::format(p.x, ctx);
+            detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            return formatter<int>::format(p.y, ctx);
         }
     };
 
     template <>
-    struct formatter<rsl::math::float3>
+    struct formatter<rsl::math::float3> : formatter<float>
     {
-        char presentation = 'f';
-
-        constexpr const char* parse(format_parse_context& ctx)
-        {
-            return rsl::log::internal::parse_float(ctx, presentation);
-        }
-
         template <typename FormatContext>
         constexpr auto format(const rsl::math::float3& p, FormatContext& ctx)
         {
-            return format_to(
-                ctx.out(),
-                format_string<float, float, float>(
-                    presentation == 'f' ? "({:.1f}, {:.1f}, {:.1f})" : "({:.1e}, {:.1e}, {:.1e})"
-                ),
-                p.x, p.y, p.z
-            );
+            auto out = formatter<float>::format(p.x, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            out = formatter<float>::format(p.y, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            return formatter<float>::format(p.z, ctx);
         }
     };
 
     template <>
-    struct formatter<rsl::math::int3>
+    struct formatter<rsl::math::int3> : formatter<int>
     {
-        constexpr const char* parse(format_parse_context& ctx) { return formatter<int>{}.parse(ctx); }
-
         template <typename FormatContext>
         constexpr auto format(const rsl::math::int3& p, FormatContext& ctx)
         {
-            return format_to(ctx.out(), "({}, {}, {})", p.x, p.y, p.z);
+            auto out = formatter<int>::format(p.x, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            out = formatter<int>::format(p.y, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            return formatter<int>::format(p.z, ctx);
         }
     };
 
     template <>
-    struct formatter<rsl::math::float4>
+    struct formatter<rsl::math::float4> : formatter<float>
     {
-        char presentation = 'f';
-
-        constexpr const char* parse(format_parse_context& ctx)
-        {
-            return rsl::log::internal::parse_float(ctx, presentation);
-        }
-
         template <typename FormatContext>
         constexpr auto format(const rsl::math::float4& p, FormatContext& ctx)
         {
-            return format_to(
-                ctx.out(),
-                format_string<float, float, float, float>(
-                    presentation == 'f' ? "({:.1f}, {:.1f}, {:.1f}, {:.1f})" : "({:.1e}, {:.1e}, {:.1e}, {:.1e})"
-                ),
-                p.x, p.y, p.z, p.w
-            );
+            auto out = formatter<float>::format(p.x, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            out = formatter<float>::format(p.y, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            out = formatter<float>::format(p.z, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            return formatter<float>::format(p.w, ctx);
         }
     };
 
+    // TODO(Glyn): Write a generic matrix formatter.
     template <>
-    struct formatter<rsl::math::float3x3> : fmt::formatter<std::string>
+    struct formatter<rsl::math::float3x3>
     {
         char presentation = 'f';
 
@@ -153,7 +140,7 @@ namespace fmt
     };
 
     template <>
-    struct formatter<rsl::math::float4x4> : fmt::formatter<std::string>
+    struct formatter<rsl::math::float4x4>
     {
         char presentation = 'f';
 
@@ -184,49 +171,31 @@ namespace fmt
     };
 
     template <>
-    struct formatter<rsl::math::color>
+    struct formatter<rsl::math::color> : formatter<rsl::math::float4>
     {
-        char presentation = 'f';
-
-        constexpr const char* parse(format_parse_context& ctx)
-        {
-            return rsl::log::internal::parse_float(ctx, presentation);
-        }
-
         template <typename FormatContext>
         constexpr auto format(const rsl::math::color& p, FormatContext& ctx)
         {
-            return format_to(
-                ctx.out(),
-                format_string<float, float, float, float>(
-                    presentation == 'f' ? "({:.1f}, {:.1f}, {:.1f}, {:.1f})" : "({:.1e}, {:.1e}, {:.1e}, {:.1e})"
-                ),
-                p.r, p.g, p.b, p.a
-            );
+            return formatter<rsl::math::float4>::format(p, ctx);
         }
     };
 
     template <>
-    struct formatter<rsl::math::quat>
+    struct formatter<rsl::math::quat> : formatter<float>
     {
-        char presentation = 'f';
-
-        constexpr const char* parse(format_parse_context& ctx)
-        {
-            return rsl::log::internal::parse_float(ctx, presentation);
-        }
-
         template <typename FormatContext>
         constexpr auto format(const rsl::math::quat& p, FormatContext& ctx)
         {
-            return format_to(
-                ctx.out(),
-                format_string<float, float, float, float>(
-                    presentation == 'f' ? "(({:.1f}, {:.1f}, {:.1f}), w: {:.1f})"
-                                        : "(({:.1e}, {:.1e}, {:.1e}), w: {:.1e})"
-                ),
-                p.i, p.j, p.k, p.w
-            );
+            auto out = formatter<float>::format(p.i, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            out = formatter<float>::format(p.j, ctx);
+            out = detail::write(out, fmt::string_view(", ", 2ull));
+            ctx.advance_to(out);
+            out = formatter<float>::format(p.k, ctx);
+            out = detail::write(out, fmt::string_view(", w: ", 5ull));
+            ctx.advance_to(out);
+            return formatter<float>::format(p.w, ctx);
         }
     };
 } // namespace fmt

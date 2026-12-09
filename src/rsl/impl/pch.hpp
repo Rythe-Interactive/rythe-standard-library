@@ -80,6 +80,7 @@
 #include "util\defer_execution.hpp"
 #include "util\enum_flags.hpp"
 #include "util\error_handling.hpp"
+#include "util\formatters.hpp"
 #include "util\hash.hpp"
 #include "util\meta.hpp"
 #include "util\range.hpp"

@@ -217,4 +217,12 @@ namespace rsl
 
         return static_cast<remove_cv_t<T>>(move(*ptr));
     }
+
+    class dynamic_any
+    {
+
+    };
+
+    template<typename T>
+    dynamic_any make_dynamic_any(T&&);
 } // namespace rsl

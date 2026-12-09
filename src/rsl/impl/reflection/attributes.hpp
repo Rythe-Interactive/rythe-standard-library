@@ -3,8 +3,6 @@
 
 namespace rsl
 {
-    constexpr size_type max_attribute_size = 32ull;
-
 #pragma region ////////////////////////////////// Special builtin attributes ///////////////////////////////////
 
     struct custom_attribute {};
@@ -18,7 +16,7 @@ namespace rsl
     struct [[rsl_reflect(auto_add_attribute(restrict_functions))]] restrict_function_signature {};
     struct [[rsl_reflect(auto_add_attribute(restrict_classes))]] override_type_id
     {
-        override_type_id(string_view idString)
+        constexpr override_type_id(string_view idString) noexcept
             : id(parse_id128(idString))
         {}
 
@@ -26,7 +24,7 @@ namespace rsl
     };
     struct [[rsl_reflect(auto_add_attribute(restrict_classes))]] versioned_type
     {
-        versioned_type(string_view originalFullName, uint64 version)
+        constexpr versioned_type(string_view originalFullName, uint64 version) noexcept
             : originalName(originalFullName),
               version(version)
         {}

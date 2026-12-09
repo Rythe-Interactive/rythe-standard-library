@@ -28,21 +28,16 @@ namespace rsl::rfl
         type_builder add_function(string_view name, function_builder<T> function, access_spec_type accessSpec = access_spec_type::public_access);
     };
 
-    struct attribute_node
+    struct attribute_data
     {
-        const void*(*get)();
-        id_type typeId;
+        id128 type_id;
+        const void* data;
     };
 
-    struct field_node {};
-    struct function_node {};
-
-    struct type_node
-    {
-        //array_view<const attribute_node> attributes;
-        //array_view<const type_node> types;
-        //array_view<const field_node> fields;
-        //array_view<const function_node> functions;
+    struct data_member {
+        string_view name;
+        array_view<rrfl::attribute_data> attributes;
+        access_spec_type access_spec;
     };
 }
 
