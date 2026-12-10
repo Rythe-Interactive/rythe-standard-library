@@ -218,9 +218,97 @@ namespace rsl
         return static_cast<remove_cv_t<T>>(move(*ptr));
     }
 
+    template <typename T>
+    struct type_info;
+
     class dynamic_any
     {
+    public:
+        template <typename T>
+        T* try_cast() noexcept
+        {
+            if (type_info<T>::type_id == m_typeId && !m_isConst)
+            {
+                return static_cast<T*>(m_ptr);
+            }
+            return nullptr;
+        }
 
+        template <typename T>
+        const T* try_cast() const noexcept
+        {
+            if (type_info<T>::type_id == m_typeId)
+            {
+                return static_cast<T*>(m_ptr);
+            }
+            return nullptr;
+        }
+
+        template <typename T>
+        T* cast() noexcept
+        {
+            T* ptr = try_cast<T>();
+            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            return ptr;
+        }
+
+        template <typename T>
+        const T* cast() const noexcept
+        {
+            const T* ptr = try_cast<T>();
+            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            return ptr;
+        }
+
+    private:
+        id128 m_typeId;
+        void* m_ptr;
+        bool m_isConst;
+    };
+
+    class reference_any
+    {
+    public:
+        template <typename T>
+        T* try_cast() noexcept
+        {
+            if (type_info<T>::type_id == m_typeId && !m_isConst)
+            {
+                return static_cast<T*>(m_ptr);
+            }
+            return nullptr;
+        }
+
+        template <typename T>
+        const T* try_cast() const noexcept
+        {
+            if (type_info<T>::type_id == m_typeId)
+            {
+                return static_cast<T*>(m_ptr);
+            }
+            return nullptr;
+        }
+
+        template <typename T>
+        T* cast() noexcept
+        {
+            T* ptr = try_cast<T>();
+            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            return ptr;
+        }
+
+        template <typename T>
+        const T* cast() const noexcept
+        {
+            const T* ptr = try_cast<T>();
+            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            return ptr;
+        }
+
+    private:
+        id128 m_typeId;
+        void* m_ptr;
+        bool m_isConst;
     };
 
     template<typename T>
