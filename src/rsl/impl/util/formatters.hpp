@@ -9,7 +9,7 @@ namespace fmt
     {
         constexpr auto parse(format_parse_context& ctx) -> format_parse_context::iterator
         {
-            rsl_assert_msg_low_impact((ctx.begin() == ctx.end() || *ctx.begin() == '}'), "invalid format");
+            rsl_assert_msg_level_1((ctx.begin() == ctx.end() || *ctx.begin() == '}'), "invalid format");
             return ctx.begin();
         }
 

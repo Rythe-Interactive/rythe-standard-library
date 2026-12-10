@@ -408,12 +408,12 @@ namespace rsl::fs
 
         if (platformFile)
         {
-            rsl_assert_medium_impact(!mode_available_for_read(platformFile.get_mode()));
+            rsl_assert_level_2(!mode_available_for_read(platformFile.get_mode()));
             platform::close_file(platformFile);
             accessMode = file_access_mode::read_write_append;
         }
 
-        rsl_assert_medium_impact(!platformFile);
+        rsl_assert_level_2(!platformFile);
 
         result<file> openResult = platform::open_file(driveSolution->absolutePath, accessMode, driveSolution->accessFlags);
         if (openResult.has_errors()) [[unlikely]]

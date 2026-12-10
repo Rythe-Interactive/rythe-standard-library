@@ -172,7 +172,7 @@ namespace rsl
             {
                 if (data)
                 {
-                    rsl_assert_low_impact(map);
+                    rsl_assert_level_1(map);
                     (*deallocateEntry)(*map, *this);
                 }
             }

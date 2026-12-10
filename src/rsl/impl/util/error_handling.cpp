@@ -23,7 +23,7 @@ namespace rsl
             {
                 if (assertError)
                 {
-                    rsl_assert_msg_soft_medium_impact(false, err.message);
+                    rsl_assert_msg_soft_level_2(false, err.message);
                 }
                 else
                 {
@@ -35,7 +35,7 @@ namespace rsl
             {
                 if (assertError)
                 {
-                    rsl_assert_msg_hard(false, err.message);
+                    rsl_assert_msg_level_1(false, err.message);
                 }
                 else
                 {
@@ -47,7 +47,7 @@ namespace rsl
             {
                 if (assertError)
                 {
-                    rsl_assert_msg_hard(false, err.message);
+                    rsl_assert_msg_level_0(false, err.message);
                 }
                 else
                 {

@@ -248,7 +248,7 @@ namespace rsl
         T* cast() noexcept
         {
             T* ptr = try_cast<T>();
-            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            rsl_assert_msg_soft_level_1(ptr != nullptr, "Invalid any cast!");
             return ptr;
         }
 
@@ -256,7 +256,7 @@ namespace rsl
         const T* cast() const noexcept
         {
             const T* ptr = try_cast<T>();
-            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            rsl_assert_msg_soft_level_1(ptr != nullptr, "Invalid any cast!");
             return ptr;
         }
 
@@ -293,7 +293,7 @@ namespace rsl
         T* cast() noexcept
         {
             T* ptr = try_cast<T>();
-            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            rsl_assert_msg_soft_level_1(ptr != nullptr, "Invalid any cast!");
             return ptr;
         }
 
@@ -301,7 +301,7 @@ namespace rsl
         const T* cast() const noexcept
         {
             const T* ptr = try_cast<T>();
-            rsl_assert_msg_soft_low_impact(ptr != nullptr, "Invalid any cast!");
+            rsl_assert_msg_soft_level_1(ptr != nullptr, "Invalid any cast!");
             return ptr;
         }
 
