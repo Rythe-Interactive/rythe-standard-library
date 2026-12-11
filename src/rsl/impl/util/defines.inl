@@ -5,6 +5,7 @@
 #define _RYTHE_CONCAT_IMPL_(A, B) A##B
 
 #define RYTHE_CONCAT(A, B) _RYTHE_CONCAT_IMPL_(A, B)
+#define RYTHE_CALL(A, B) A(B)
 
 #define _RYTHE_NARGS_IMPL_(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, N, ...) N
 #define RYTHE_NARGS(...) RYTHE_EXPAND(_RYTHE_NARGS_IMPL_(__VA_ARGS__, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1))
@@ -14,6 +15,10 @@
 #define RYTHE_ANON_VAR(Type, Category) inline static Type RYTHE_EXPAND(RYTHE_ANONYMOUS_NAME(Category))
 
 #define RYTHE_STRINGIFY(x) #x
+
+#if defined(RYTHE_PROJECT_FULL_NAME)
+    #define RYTHE_PROJECT_FULL_NAME_STRING RYTHE_CALL(RYTHE_STRINGIFY, RYTHE_PROJECT_FULL_NAME)
+#endif
 
 #define RYTHE_DEBUG_VALUE 1
 #define RYTHE_RELEASE_VALUE 2

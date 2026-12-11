@@ -143,7 +143,14 @@ namespace rsl::rfl
     template <auto Func>
     consteval member_function_accessor make_member_function_accessor()
     {
-        return &internal::invoke_member_function<internal::bind_function<Func>>;
+        if constexpr (is_function_ptr_v<decltype(Func)>)
+        {
+            return Func;
+        }
+        else
+        {
+            return &internal::invoke_member_function<internal::bind_function<Func>>;
+        }
     }
 
     struct member_function
