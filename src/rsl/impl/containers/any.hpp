@@ -224,22 +224,31 @@ namespace rsl
     class dynamic_any
     {
     public:
+        constexpr bool is_const() noexcept { return m_isConst; }
+
         template <typename T>
         T* try_cast() noexcept
         {
-            if (type_info<T>::type_id == m_typeId && !m_isConst)
+            if constexpr (is_const_v<T>)
             {
-                return static_cast<T*>(m_ptr);
+                return as_const(*this).try_cast<T>();
             }
-            return nullptr;
+            else
+            {
+                if (type_info<remove_cvr_t<T>>::type_id == m_typeId && !m_isConst)
+                {
+                    return static_cast<T*>(m_ptr);
+                }
+                return nullptr;
+            }
         }
 
         template <typename T>
-        const T* try_cast() const noexcept
+        add_const_t<T>* try_cast() const noexcept
         {
-            if (type_info<T>::type_id == m_typeId)
+            if (type_info<remove_cvr_t<T>>::type_id == m_typeId)
             {
-                return static_cast<T*>(m_ptr);
+                return static_cast<add_const_t<T>*>(m_ptr);
             }
             return nullptr;
         }
@@ -253,9 +262,9 @@ namespace rsl
         }
 
         template <typename T>
-        const T* cast() const noexcept
+        add_const_t<T>* cast() const noexcept
         {
-            const T* ptr = try_cast<T>();
+            add_const_t<T>* ptr = try_cast<T>();
             rsl_assert_msg_soft_level_1(ptr != nullptr, "Invalid any cast!");
             return ptr;
         }
@@ -265,26 +274,38 @@ namespace rsl
         void* m_ptr;
         bool m_isConst;
     };
+
+    template <typename T>
+    dynamic_any make_dynamic_any(T&&);
 
     class reference_any
     {
     public:
+        constexpr bool is_const() noexcept { return m_isConst; }
+
         template <typename T>
         T* try_cast() noexcept
         {
-            if (type_info<T>::type_id == m_typeId && !m_isConst)
+            if constexpr (is_const_v<T>)
             {
-                return static_cast<T*>(m_ptr);
+                return as_const(*this).try_cast<T>();
             }
-            return nullptr;
+            else
+            {
+                if (type_info<remove_cvr_t<T>>::type_id == m_typeId && !m_isConst)
+                {
+                    return static_cast<T*>(m_ptr);
+                }
+                return nullptr;
+            }
         }
 
         template <typename T>
-        const T* try_cast() const noexcept
+        add_const_t<T>* try_cast() const noexcept
         {
-            if (type_info<T>::type_id == m_typeId)
+            if (type_info<remove_cvr_t<T>>::type_id == m_typeId)
             {
-                return static_cast<T*>(m_ptr);
+                return static_cast<add_const_t<T>*>(m_ptr);
             }
             return nullptr;
         }
@@ -298,9 +319,9 @@ namespace rsl
         }
 
         template <typename T>
-        const T* cast() const noexcept
+        add_const_t<T>* cast() const noexcept
         {
-            const T* ptr = try_cast<T>();
+            add_const_t<T>* ptr = try_cast<T>();
             rsl_assert_msg_soft_level_1(ptr != nullptr, "Invalid any cast!");
             return ptr;
         }
@@ -311,6 +332,6 @@ namespace rsl
         bool m_isConst;
     };
 
-    template<typename T>
-    dynamic_any make_dynamic_any(T&&);
+    template <typename T>
+    reference_any make_reference_any(T&&);
 } // namespace rsl

@@ -11,13 +11,12 @@ namespace rsl
     [[nodiscard]] [[rythe_always_inline]] constexpr bool is_white_space(char c) noexcept;
 
     template <weakly_equality_comparable_with<char> TokenType>
-    [[nodiscard]] [[rythe_always_inline]] constexpr dynamic_array<string_view> split_string_at(
-            string_view str,
-            const TokenType& token
-            ) noexcept;
+    [[nodiscard]] [[rythe_always_inline]] constexpr dynamic_array<string_view>
+            split_string_at(string_view str, const TokenType& token, bool ignoreEmptySegments = false) noexcept;
 
     template <char Token, char... Tokens>
-    [[nodiscard]] [[rythe_always_inline]] constexpr dynamic_array<string_view> split_string_at(string_view str) noexcept;
+    [[nodiscard]] [[rythe_always_inline]] constexpr dynamic_array<string_view>
+            split_string_at(string_view str, bool ignoreEmptySegments = false) noexcept;
 
     template <contiguous_container_like Range>
     [[nodiscard]] [[rythe_always_inline]] constexpr dynamic_string join_strings_with(

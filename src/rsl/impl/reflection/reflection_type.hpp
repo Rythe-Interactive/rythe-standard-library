@@ -36,53 +36,122 @@ namespace rsl::rfl
         {
             return make_dynamic_any(*static_cast<const T*>(data));
         }
+    } // namespace internal
 
-        template<typename...>
-        struct bind_function;
+    using attribute_accessor = dynamic_any (*)(const void*);
 
-        template<typename T, typename Ret, typename... ParamTypes>
-        struct bind_function<Ret(T::*)(ParamTypes...)>
-        {
-            using object_type = T;
-            using function_type = Ret(T::*)(ParamTypes...);
-            constexpr static bool is_const = false;
-        };
-
-        template<typename T, typename Ret, typename... ParamTypes>
-        struct bind_function<Ret(T::*)(ParamTypes...) const>
-        {
-            using object_type = const T;
-            using function_type = Ret (T::*)(ParamTypes...) const;
-            using param_types = type_sequence<ParamTypes...>;
-            constexpr static bool is_const = true;
-        };
-
-        template <typename FuncBind, FuncBind::function_type Func, size_type... ParamIndices>
-        dynamic_any invoke_member_function(reference_any object, array_view<reference_any> params)
-        {
-            return make_dynamic_any((object.cast<typename FuncBind::object_type>()->*Func)(params[ParamIndices], ...));
-        }
-
-        template <typename FuncBind, FuncBind::type Func>
-        dynamic_any invoke_const_member_function(reference_any object)
-        {
-            return make_dynamic_any((object.cast<typename FuncBind::object_type>()->*Func)());
-        }
+    template <typename T>
+    consteval attribute_accessor make_attribute_accessor()
+    {
+        return &internal::get_as_any<T>;
     }
-
-    using get_as_any_func = rsl::dynamic_any(*)(const void*);
 
     struct attribute_data
     {
         id128 type_id;
         const void* data;
-        get_as_any_func get_as_any;
+        attribute_accessor accessor;
     };
 
-    struct data_member {
+    namespace internal
+    {
+        template <auto MemberPtr>
+        struct bind_field;
+
+        template <typename T, typename ValueType, ValueType T::* MemberPtr>
+        struct bind_field<MemberPtr>
+        {
+            using object_type = T;
+            constexpr static auto member_ptr = MemberPtr;
+        };
+
+        template <typename FieldBind>
+        reference_any access_data_member(reference_any object)
+        {
+            return make_reference_any(object.cast<typename FieldBind::object_type>()->*FieldBind::member_ptr);
+        }
+
+        template <auto MemberPtr>
+        struct private_accessor
+        {
+            static constexpr auto memberPtr = MemberPtr;
+            struct accessor;
+            struct const_accessor;
+        };
+    }
+    
+    using data_member_accessor = reference_any(*)(reference_any);
+
+    template <auto Ptr>
+    consteval data_member_accessor make_data_member_accessor()
+    {
+        if constexpr (is_function_ptr_v<decltype(Ptr)>)
+        {
+            return Ptr;
+        }
+        else
+        {
+            return &internal::access_data_member<internal::bind_field<Ptr>>;
+        }
+    }
+
+    struct data_member
+    {
         string_view name;
         array_view<const attribute_data> attributes;
         access_spec_type access_spec;
+        data_member_accessor accessor;
+    };
+
+    namespace internal
+    {
+        template<auto Func>
+        struct bind_function;
+
+        template <typename T, typename Ret, typename... ParamTypes, Ret (T::*Func)(ParamTypes...)>
+        struct bind_function<Func>
+        {
+            using object_type = T;
+            using param_types = type_sequence<ParamTypes...>;
+            constexpr static auto member_ptr = Func;
+        };
+
+        template <typename T, typename Ret, typename... ParamTypes, Ret (T::*Func)(ParamTypes...) const>
+        struct bind_function<Func>
+        {
+            using object_type = const T;
+            using param_types = type_sequence<ParamTypes...>;
+            constexpr static auto member_ptr = Func;
+        };
+
+        template <typename FuncBind, size_type... ParamIndices>
+        dynamic_any invoke_member_function_impl(reference_any object, array_view<reference_any> params, index_sequence<ParamIndices...>)
+        {
+            return make_dynamic_any((object.cast<typename FuncBind::object_type>()->*FuncBind::member_ptr)(
+                    params[ParamIndices].cast<typename FuncBind::param_types::template type_at<ParamIndices>>()...));
+        }
+
+        template <typename FuncBind>
+        dynamic_any invoke_member_function(reference_any object, array_view<reference_any> params)
+        {
+            return invoke_member_function_impl<FuncBind>(object, params, make_index_sequence<FuncBind::param_types::size>{});
+        }
+    }
+    
+    using member_function_accessor = dynamic_any(*)(reference_any, array_view<reference_any>);
+
+    template <auto Func>
+    consteval member_function_accessor make_member_function_accessor()
+    {
+        return &internal::invoke_member_function<internal::bind_function<Func>>;
+    }
+
+    struct member_function
+    {
+        string_view name;
+        array_view<const attribute_data> attributes;
+        access_spec_type access_spec;
+        member_function_accessor accessor;
     };
 }
 

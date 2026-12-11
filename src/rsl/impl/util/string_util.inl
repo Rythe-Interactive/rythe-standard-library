@@ -8,28 +8,31 @@ namespace rsl
     }
 
     template <weakly_equality_comparable_with<char> TokenType>
-    constexpr dynamic_array<string_view> split_string_at(string_view str, const TokenType& token) noexcept
+    constexpr dynamic_array<string_view> split_string_at(string_view str, const TokenType& token, bool ignoreEmptySegments) noexcept
     {
         dynamic_array<string_view> result;
 
         size_type start = 0;
         size_type end;
-        while ((end = linear_search(str.subview(start), token) + start) != npos)
+        while ((end = linear_search(str.subview(start), token)) != npos)
         {
-            result.push_back(str.subview(start, end - start));
-            start = end + 1ull;
+            if (!ignoreEmptySegments || end != 0ull)
+            {
+                result.push_back(str.subview(start, end));
+            }
+            start += end + 1ull;
         }
 
         if (start < str.size())
         {
-            result.push_back(str.subview(start, end - start));
+            result.push_back(str.subview(start, end));
         }
 
         return result;
     }
 
     template <char Token, char... Tokens>
-    constexpr dynamic_array<string_view> split_string_at(const string_view str) noexcept
+    constexpr dynamic_array<string_view> split_string_at(const string_view str, bool ignoreEmptySegments) noexcept
     {
         static constexpr char delimData[] = { Token, Tokens... };
         static constexpr string_view delimiters = delimData;
@@ -38,15 +41,18 @@ namespace rsl
 
         size_type start = 0;
         size_type end;
-        while ((end = linear_search_collection(str, delimiters, start)) != npos)
+        while ((end = linear_search_collection(str.subview(start), delimiters, start)) != npos)
         {
-            result.push_back(str.subview(start, end - start));
-            start = end + 1ull;
+            if (!ignoreEmptySegments || end != 0ull)
+            {
+                result.push_back(str.subview(start, end));
+            }
+            start += end + 1ull;
         }
 
         if (start < str.size())
         {
-            result.push_back(str.subview(start, end - start));
+            result.push_back(str.subview(start, end));
         }
 
         return result;
