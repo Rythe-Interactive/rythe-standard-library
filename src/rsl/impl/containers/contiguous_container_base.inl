@@ -2554,7 +2554,7 @@ namespace rsl
             copy_construct_from_unsafe_impl(const size_type offset, const size_type end, InputIt srcIter)
                     noexcept(copy_construct_noexcept)
     {
-        if constexpr (is_pointer_v<InputIt>)
+        if constexpr (is_pointer_v<InputIt> && !is_same_v<value_view_alternative, remove_const_t<remove_pointer_t<InputIt>>>)
         {
             mem_rsc::copy(end - offset, offset, srcIter);
         }
@@ -2597,7 +2597,7 @@ namespace rsl
             move_construct_from_unsafe_impl(const size_type offset, const size_type end, InputIt srcIter)
                     noexcept(move_construct_noexcept)
     {
-        if constexpr (is_pointer_v<InputIt>)
+        if constexpr (is_pointer_v<InputIt> && !is_same_v<value_view_alternative, remove_const_t<remove_pointer_t<InputIt>>>)
         {
             mem_rsc::move(end - offset, offset, srcIter);
         }

@@ -30,7 +30,7 @@ namespace rsl
 
         if (start < str.size())
         {
-            result.push_back(str.subview(start, end));
+            result.push_back(str.subview(start));
         }
 
         return result;
