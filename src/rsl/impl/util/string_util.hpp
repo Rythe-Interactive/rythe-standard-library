@@ -9,6 +9,7 @@
 namespace rsl
 {
     [[nodiscard]] [[rythe_always_inline]] constexpr bool is_white_space(char c) noexcept;
+    [[nodiscard]] [[rythe_always_inline]] constexpr bool is_line_break(char c) noexcept;
 
     template <weakly_equality_comparable_with<char> TokenType>
     [[nodiscard]] [[rythe_always_inline]] constexpr dynamic_array<string_view>

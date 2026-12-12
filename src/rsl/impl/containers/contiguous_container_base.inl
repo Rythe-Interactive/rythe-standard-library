@@ -1,3 +1,4 @@
+#include "contiguous_container_base.hpp"
 #pragma once
 
 namespace rsl
@@ -754,7 +755,7 @@ namespace rsl
             typename ContiguousContainerInfo,
             bool Untyped,
             size_type Alignment>
-    inline constexpr void rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
+    constexpr void rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
             const array_view<const value_type> view) noexcept(copy_construct_noexcept)
         requires(can_resize)
     {
@@ -773,7 +774,7 @@ namespace rsl
         requires(can_resize)
     {
         clear();
-        insert(0, move_signal{}, view.data(), view.size());
+        insert(0, move_signal{}, view.begin(), view.end());
     }
 
 
@@ -790,6 +791,21 @@ namespace rsl
         requires(can_resize)
     {
         assign(view.begin(), view.end());
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    template <typename ViewIter, typename ViewConstIter>
+    inline constexpr void rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
+            move_signal, iterator_view<ViewIter, ViewConstIter> view) noexcept(move_construct_noexcept)
+        requires(can_resize)
+    {
+        assign(move_signal{}, view.begin(), view.end());
     }
 
     template <
@@ -830,8 +846,24 @@ namespace rsl
             typename ContiguousContainerInfo,
             bool Untyped,
             size_type Alignment>
+    template <input_iterator InputIt>
+    inline constexpr void rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
+            move_signal, InputIt first, InputIt last)
+        requires(can_resize)
+    {
+        clear();
+        insert(0, move_signal{}, first, last);
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
     constexpr void contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
-            const value_type* ptr, const size_type count)
+            const value_type* ptr, const size_type count) noexcept(copy_construct_noexcept)
         requires(can_resize)
     {
         clear();
@@ -868,6 +900,51 @@ namespace rsl
     {
         clear();
         insert<N>(0, rsl::move(src));
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    constexpr void rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
+            const array_view<const value_view_alternative> view) noexcept(copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        assign(view.data(), view.size());
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    constexpr void rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
+            const value_view_alternative* ptr, size_type count) noexcept(copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        clear();
+        insert(0, ptr, count);
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    template <size_type N>
+    inline constexpr void rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::assign(
+            const value_view_alternative (&src)[N]) noexcept(copy_construct_noexcept)
+        requires((can_resize || (N == static_capacity)) && has_value_view_alternative)
+    {
+        clear();
+        insert<N>(0, src);
     }
 
     template <
@@ -1037,6 +1114,77 @@ namespace rsl
             typename ContiguousContainerInfo,
             bool Untyped,
             size_type Alignment>
+    constexpr size_type contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::append(
+            array_view<const value_view_alternative> other) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        return insert(m_size, other);
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::append(
+            value_view_alternative value) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        return insert(m_size, value);
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::append(
+            size_type count, value_view_alternative value) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        return insert(m_size, count, value);
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::append(
+            const value_view_alternative* ptr, size_type count) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        return insert(m_size, ptr, count);
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    template <size_type N>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::append(
+            const value_view_alternative (&src)[N]) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        return insert(m_size, src);
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
     constexpr size_type contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
             size_type pos, array_view<const value_type> other) noexcept(move_construct_noexcept && copy_construct_noexcept)
         requires(can_resize)
@@ -1143,6 +1291,27 @@ namespace rsl
             typename ContiguousContainerInfo,
             bool Untyped,
             size_type Alignment>
+    template <input_iterator InputIt>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
+            size_type pos, move_signal, InputIt first, InputIt last)
+            noexcept(move_construct_noexcept && construct_noexcept<iter_read_t<InputIt>>)
+        requires(can_resize)
+    {
+        const size_type count = narrowing_cast<size_type>(iterator_diff(first, last));
+        split_reserve(pos, count);
+
+        move_construct_from_unsafe_impl(pos, pos + count, first);
+
+        return pos;
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
     constexpr size_type contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
             size_type pos, const value_type* ptr, const size_type count) noexcept(move_construct_noexcept && copy_construct_noexcept)
         requires(can_resize)
@@ -1166,10 +1335,19 @@ namespace rsl
             size_type pos, const value_type (&src)[N]) noexcept(move_construct_noexcept && copy_construct_noexcept)
         requires(can_resize)
     {
-        const size_type stringSize = src[N - 1ull] == '\0' ? N - 1ull : N;
-        split_reserve(pos, stringSize);
+        if constexpr (is_char_v<value_type>)
+        {
+            const size_type stringSize = src[N - 1ull] == '\0' ? N - 1ull : N;
+            split_reserve(pos, stringSize);
 
-        copy_construct_from_unsafe_impl(pos, pos + stringSize, src);
+            copy_construct_from_unsafe_impl(pos, pos + stringSize, src);
+        }
+        else
+        {
+            split_reserve(pos, N);
+
+            copy_construct_from_unsafe_impl(pos, pos + N, src);
+        }
 
         return pos;
     }
@@ -1186,9 +1364,108 @@ namespace rsl
             size_type pos, value_type (&&src)[N]) noexcept(move_construct_noexcept)
         requires(can_resize)
     {
+        if constexpr (is_char_v<value_type>)
+        {
+            const size_type stringSize = src[N - 1ull] == '\0' ? N - 1ull : N;
+            split_reserve(pos, stringSize);
+
+            move_construct_from_unsafe_impl(pos, pos + stringSize, src);
+        }
+        else
+        {
+            split_reserve(pos, N);
+
+            move_construct_from_unsafe_impl(pos, pos + N, src);
+        }
+
+        return pos;
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    constexpr size_type contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
+            size_type pos, array_view<const value_view_alternative> other) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        const size_type count = other.size();
+        split_reserve(pos, count);
+
+        copy_construct_from_unsafe_impl(pos, pos + count, other.begin());
+
+        return pos;
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
+            size_type pos, value_view_alternative value) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        split_reserve(pos, 1);
+        mem_rsc::construct(1, pos, value);
+        return pos;
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
+            size_type pos, size_type count, value_view_alternative value) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        split_reserve(pos, count);
+        mem_rsc::construct(count, pos, value);
+        return pos;
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
+            size_type pos, const value_view_alternative* ptr, size_type count)
+            noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
+        split_reserve(pos, count);
+
+        copy_construct_from_unsafe_impl(pos, pos + count, ptr);
+
+        return pos;
+    }
+
+    template <
+            typename T,
+            contiguous_iterator Iter,
+            contiguous_iterator ConstIter,
+            typename ContiguousContainerInfo,
+            bool Untyped,
+            size_type Alignment>
+    template <size_type N>
+    inline constexpr size_type rsl::contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::insert(
+            size_type pos, const value_view_alternative (&src)[N]) noexcept(move_construct_noexcept && copy_construct_noexcept)
+        requires(can_resize && has_value_view_alternative)
+    {
         split_reserve(pos, N);
 
-        move_construct_from_unsafe_impl(pos, pos + N, src);
+        copy_construct_from_unsafe_impl(pos, pos + N, src);
 
         return pos;
     }

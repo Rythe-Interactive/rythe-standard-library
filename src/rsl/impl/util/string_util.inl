@@ -7,6 +7,11 @@ namespace rsl
         return white_space{} == c;
     }
 
+    constexpr bool is_line_break(const char c) noexcept
+    {
+        return line_break{} == c;
+    }
+
     template <weakly_equality_comparable_with<char> TokenType>
     constexpr dynamic_array<string_view> split_string_at(string_view str, const TokenType& token, bool ignoreEmptySegments) noexcept
     {

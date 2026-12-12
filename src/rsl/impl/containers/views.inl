@@ -342,16 +342,32 @@ namespace rsl
 
     template <typename T, contiguous_iterator Iter, contiguous_iterator ConstIter>
     array_view<T, Iter, ConstIter>::operator array_view<const byte>() const noexcept
-        requires not_same_as<remove_cvr_t<value_type>, byte>
+        requires not_same_as<remove_const_t<value_type>, byte>
     {
         return byte_view::from_buffer(bit_cast<const byte*>(m_src), sizeof(value_type) * m_count);
     }
 
     template <typename T, contiguous_iterator Iter, contiguous_iterator ConstIter>
     array_view<T, Iter, ConstIter>::operator array_view<byte>() noexcept
-        requires(!is_same_v<remove_cvr_t<value_type>, byte> && !is_const_v<value_type>)
+        requires not_same_as<value_type, byte>
     {
         return mutable_byte_view::from_buffer(bit_cast<byte*>(m_src), sizeof(value_type) * m_count);
+    }
+
+    template <typename T, contiguous_iterator Iter, contiguous_iterator ConstIter>
+    template <typename OtherType>
+    array_view<add_const_t<OtherType>> array_view<T, Iter, ConstIter>::cast() const noexcept
+        requires same_as<remove_const_t<value_type>, byte>
+    {
+        return array_view<add_const_t<OtherType>>::from_buffer(bit_cast<add_const_t<OtherType>*>(m_src), m_count / sizeof(OtherType));
+    }
+
+    template <typename T, contiguous_iterator Iter, contiguous_iterator ConstIter>
+    template <typename OtherType>
+    array_view<OtherType> array_view<T, Iter, ConstIter>::cast() noexcept
+        requires same_as<value_type, byte>
+    {
+        return array_view<OtherType>::from_buffer(bit_cast<OtherType*>(m_src), m_count / sizeof(OtherType));
     }
 
     template <

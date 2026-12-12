@@ -2,6 +2,7 @@
 #include "../memory/memory_resource_base.hpp"
 #include "../util/container_util.hpp"
 
+#include "optional.hpp"
 #include "views.hpp"
 
 namespace rsl
@@ -39,6 +40,22 @@ namespace rsl
                 return StaticCapacity;
             }
         }
+
+        template <typename Value>
+        concept has_value_view_alternative = container_like<Value> && requires { typename Value::const_view_type; } &&
+                has_view_v<Value, typename Value::const_view_type()> && convertible_to<Value, typename Value::const_view_type>;
+
+        template <typename>
+        struct value_view_alternative
+        {
+            using type = void;
+        };
+
+        template <has_value_view_alternative Value>
+        struct value_view_alternative<Value>
+        {
+            using type = Value::const_view_type;
+        };
     } // namespace internal
 
     template <
@@ -81,6 +98,9 @@ namespace rsl
         constexpr static bool view_hash_identical = true;
 
     protected:
+        constexpr static bool has_value_view_alternative = !is_void_v<typename internal::value_view_alternative<T>::type>;
+        using value_view_alternative = optional_param_t<typename internal::value_view_alternative<T>::type>;
+
         constexpr static bool copy_assign_noexcept = is_nothrow_copy_assignable_v<value_type>;
         constexpr static bool copy_construct_noexcept = is_nothrow_copy_constructible_v<value_type>;
         constexpr static bool move_assign_noexcept = is_nothrow_move_assignable_v<value_type>;
@@ -204,7 +224,10 @@ namespace rsl
         template <input_iterator InputIt>
         [[rythe_always_inline]] constexpr void assign(InputIt first, InputIt last)
             requires(can_resize);
-        [[rythe_always_inline]] constexpr void assign(const value_type* ptr, size_type count)
+        template <input_iterator InputIt>
+        [[rythe_always_inline]] constexpr void assign(move_signal, InputIt first, InputIt last)
+            requires(can_resize);
+        [[rythe_always_inline]] constexpr void assign(const value_type* ptr, size_type count) noexcept(copy_construct_noexcept)
             requires(can_resize);
         template <size_type N>
         [[rythe_always_inline]] constexpr void assign(const value_type (&src)[N])
@@ -212,6 +235,15 @@ namespace rsl
         template <size_type N>
         [[rythe_always_inline]] constexpr void assign(value_type (&&src)[N])
             requires(can_resize || (N == static_capacity));
+
+        [[rythe_always_inline]] constexpr void assign(array_view<const value_view_alternative> view) noexcept(copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        [[rythe_always_inline]] constexpr void assign(const value_view_alternative* ptr, size_type count)
+                noexcept(copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        template <size_type N>
+        [[rythe_always_inline]] constexpr void assign(const value_view_alternative (&src)[N]) noexcept(copy_construct_noexcept)
+            requires((can_resize || (N == static_capacity)) && has_value_view_alternative);
 
         [[nodiscard]] [[rythe_always_inline]] constexpr iterator_type iterator_at(size_type i) noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr const_iterator_type iterator_at(size_type i) const noexcept;
@@ -244,6 +276,23 @@ namespace rsl
         [[rythe_always_inline]] constexpr size_type append(value_type (&&src)[N]) noexcept(move_construct_noexcept)
             requires(can_resize);
 
+        [[rythe_always_inline]] constexpr size_type append(array_view<const value_view_alternative> other)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        [[rythe_always_inline]] constexpr size_type append(value_view_alternative value)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        [[rythe_always_inline]] constexpr size_type append(size_type count, value_view_alternative value)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        [[rythe_always_inline]] constexpr size_type append(const value_view_alternative* ptr, size_type count)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        template <size_type N>
+        [[rythe_always_inline]] constexpr size_type append(const value_view_alternative (&src)[N])
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+
         [[rythe_always_inline]] constexpr size_type insert(size_type pos, array_view<const value_type> other)
                 noexcept(move_construct_noexcept && copy_construct_noexcept)
             requires(can_resize);
@@ -262,6 +311,10 @@ namespace rsl
         [[rythe_always_inline]] constexpr size_type insert(size_type pos, InputIt first, InputIt last)
                 noexcept(move_construct_noexcept && construct_noexcept<iter_read_t<InputIt>>)
             requires(can_resize);
+        template <input_iterator InputIt>
+        [[rythe_always_inline]] constexpr size_type insert(size_type pos, move_signal, InputIt first, InputIt last)
+                noexcept(move_construct_noexcept && construct_noexcept<iter_read_t<InputIt>>)
+            requires(can_resize);
         [[rythe_always_inline]] constexpr size_type insert(size_type pos, const value_type* ptr, size_type count)
                 noexcept(move_construct_noexcept && copy_construct_noexcept)
             requires(can_resize);
@@ -272,6 +325,23 @@ namespace rsl
         template <size_type N>
         [[rythe_always_inline]] constexpr size_type insert(size_type pos, value_type (&&src)[N]) noexcept(move_construct_noexcept)
             requires(can_resize);
+
+        [[rythe_always_inline]] constexpr size_type insert(size_type pos, array_view<const value_view_alternative> other)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        [[rythe_always_inline]] constexpr size_type insert(size_type pos, value_view_alternative value)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        [[rythe_always_inline]] constexpr size_type insert(size_type pos, size_type count, value_view_alternative value)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        [[rythe_always_inline]] constexpr size_type insert(size_type pos, const value_view_alternative* ptr, size_type count)
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
+        template <size_type N>
+        [[rythe_always_inline]] constexpr size_type insert(size_type pos, const value_view_alternative (&src)[N])
+                noexcept(move_construct_noexcept && copy_construct_noexcept)
+            requires(can_resize && has_value_view_alternative);
 
         // If it's possible to do a bulk erasure, then erase_shift in bulk might be faster. Try both and test!
         [[rythe_always_inline]] constexpr size_type erase_swap(size_type pos) noexcept(move_construct_noexcept)

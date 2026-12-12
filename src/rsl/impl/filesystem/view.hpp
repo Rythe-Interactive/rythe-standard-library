@@ -79,11 +79,6 @@ namespace rsl
             mutable file_solution m_solution;
         };
 
-        constexpr fs::view test()
-        {
-            return fs::view();
-        }
-
         struct view_list : public dynamic_array<fs::view>
         {
             RULE_OF_5_CONSTEXPR_NOEXCEPT(view_list)

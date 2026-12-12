@@ -130,6 +130,29 @@ namespace rsl
         return white_space{} != ch;
     }
 
+    struct line_break
+    {
+        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator==(const line_break) const noexcept { return true; }
+        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator!=(const line_break) const noexcept { return false; }
+
+        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator==(const char ch) const noexcept
+        {
+            return ch == '\n' || ch == '\r';
+        }
+
+        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator!=(const char ch) const noexcept { return !(*this == ch); }
+    };
+
+    [[nodiscard]] [[rythe_always_inline]] constexpr bool operator==(const char ch, line_break) noexcept
+    {
+        return line_break{} == ch;
+    }
+
+    [[nodiscard]] [[rythe_always_inline]] constexpr bool operator!=(const char ch, line_break) noexcept
+    {
+        return line_break{} != ch;
+    }
+
     template <typename T>
     [[nodiscard]] [[rythe_always_inline]] dynamic_string to_string(const T& value);
 
