@@ -208,6 +208,11 @@ namespace rsl
         return { narrowing_cast<int64>(value / rhs) };
     }
 
+    constexpr bool time_span::operator==(const time_span& rhs) const noexcept
+    {
+        return value == rhs.value;
+    }
+
     constexpr auto time_span::operator<=>(const time_span& rhs) const noexcept
     {
         return value <=> rhs.value;

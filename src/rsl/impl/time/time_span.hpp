@@ -60,6 +60,7 @@ namespace rsl
         template <arithmetic_type Scalar>
         [[nodiscard]] [[rythe_always_inline]] constexpr time_span operator/(Scalar rhs) const noexcept;
 
+        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator==(const time_span& rhs) const noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr auto operator<=>(const time_span& rhs) const noexcept;
 
         template <arithmetic_type T>
