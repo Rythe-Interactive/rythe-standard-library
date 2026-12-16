@@ -1511,6 +1511,9 @@ namespace rsl
         using type_at = element_at_t<I, Types...>;
     };
 
+    template<typename T, typename TypeSequence>
+    concept contained_by = TypeSequence::contains<T>;
+
     template <>
     struct type_sequence<>
     {
