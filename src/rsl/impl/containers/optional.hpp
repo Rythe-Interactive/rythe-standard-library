@@ -62,21 +62,16 @@ namespace rsl
 
         [[rythe_always_inline]] constexpr optional() noexcept;
         [[rythe_always_inline]] constexpr optional(nullptr_type) noexcept;
-        [[rythe_always_inline]] constexpr optional(const optional& other
-        ) noexcept(is_nothrow_copy_constructible_v<value_type>);
-        [[rythe_always_inline]] constexpr optional(optional&& other
-        ) noexcept(is_nothrow_move_constructible_v<value_type>);
-        [[rythe_always_inline]] explicit constexpr optional(const type_erased_factory& factory) noexcept;
+        [[rythe_always_inline]] constexpr optional(const optional& other) noexcept(is_nothrow_copy_constructible_v<value_type>);
+        [[rythe_always_inline]] constexpr optional(optional&& other) noexcept(is_nothrow_move_constructible_v<value_type>);
 
         template <typename... Args>
         [[rythe_always_inline]] constexpr static optional create_in_place(Args&&... args)
-            noexcept(is_nothrow_constructible_v<value_type, Args...>);
+                noexcept(is_nothrow_constructible_v<value_type, Args...>);
 
-        [[rythe_always_inline]] constexpr optional(const value_type& value)
-            noexcept(is_nothrow_copy_constructible_v<value_type>);
+        [[rythe_always_inline]] constexpr optional(const value_type& value) noexcept(is_nothrow_copy_constructible_v<value_type>);
 
-        [[rythe_always_inline]] constexpr optional(value_type&& value)
-            noexcept(is_nothrow_move_constructible_v<value_type>);
+        [[rythe_always_inline]] constexpr optional(value_type&& value) noexcept(is_nothrow_move_constructible_v<value_type>);
 
         [[rythe_always_inline]] constexpr ~optional() noexcept;
 
@@ -107,7 +102,7 @@ namespace rsl
 
         template <typename... Args>
         [[rythe_always_inline]] constexpr value_type& emplace(Args&&... args)
-            noexcept(is_nothrow_constructible_v<value_type, Args...>);
+                noexcept(is_nothrow_constructible_v<value_type, Args...>);
 
         [[rythe_always_inline]] constexpr void reset() noexcept;
 

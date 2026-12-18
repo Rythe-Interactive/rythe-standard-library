@@ -1512,7 +1512,7 @@ namespace rsl
     };
 
     template<typename T, typename TypeSequence>
-    concept contained_by = TypeSequence::contains<T>;
+    concept contained_by = TypeSequence::template contains<T>;
 
     template <>
     struct type_sequence<>

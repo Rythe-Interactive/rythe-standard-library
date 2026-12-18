@@ -11,16 +11,18 @@ namespace rsl::rfl
     class field_node {};
     class function_node {};
 
+    class namespace_node;
+
     class type_node
     {
     public:
 
 
     private:
-        pointer<variant<namespace_node, type_node>> m_parent;
-        dynamic_array<type_node> m_types;
-        dynamic_array<field_node> m_fields;
-        dynamic_array<function_node> m_functions;
+        //pointer<variant<namespace_node, type_node>> m_parent;
+        //dynamic_array<type_node> m_types;
+        //dynamic_array<field_node> m_fields;
+        //dynamic_array<function_node> m_functions;
     };
 
     class namespace_node
