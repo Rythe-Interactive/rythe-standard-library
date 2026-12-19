@@ -7,13 +7,15 @@
 
 namespace rsl
 {
-    template <bool UsePostFix, size_type StaticCapacity, bool CanResize, bool CanAllocate>
+    template <bool UsePostFix, size_type StaticCapacity, bool CanResize, bool CanAllocate, bool CanReallocate>
     struct contiguous_container_info
     {
         static_assert(!CanAllocate || (CanAllocate && CanResize), "Allocation without resizing is not possible");
+        static_assert(!CanReallocate || (CanReallocate && CanAllocate), "Reallocation without allocation is not possible");
         constexpr static bool use_post_fix = UsePostFix;
         constexpr static size_type static_capacity = StaticCapacity;
         constexpr static bool can_allocate = CanAllocate;
+        constexpr static bool can_reallocate = CanReallocate;
         constexpr static bool can_resize = CanResize;
     };
 
@@ -93,6 +95,7 @@ namespace rsl
         constexpr static bool use_post_fix = ContiguousContainerInfo::use_post_fix;
         constexpr static size_type static_capacity = ContiguousContainerInfo::static_capacity;
         constexpr static bool can_allocate = ContiguousContainerInfo::can_allocate;
+        constexpr static bool can_reallocate = ContiguousContainerInfo::can_reallocate;
         constexpr static bool can_resize = ContiguousContainerInfo::can_resize;
 
         constexpr static bool view_hash_identical = true;
@@ -111,6 +114,9 @@ namespace rsl
 
         template <typename... Types>
         constexpr static bool noexcept_construct_from_all = (is_nothrow_constructible_v<T, Types> && ...);
+
+        template <typename... Args>
+        constexpr static bool construct_noexcept = is_nothrow_constructible_v<value_type, Args...>;
 
     public:
         [[rythe_always_inline]] constexpr contiguous_container_base() noexcept(is_nothrow_constructible_v<mem_rsc>);
@@ -187,7 +193,7 @@ namespace rsl
         [[rythe_always_inline]] constexpr void reset() noexcept
             requires(can_resize);
         [[rythe_always_inline]] constexpr void shrink_to_fit() noexcept(move_construct_noexcept)
-            requires(can_allocate);
+            requires(can_reallocate);
 
         [[rythe_always_inline]] constexpr void push_back(const value_type& value) noexcept(copy_construct_noexcept)
             requires(can_resize);
@@ -434,9 +440,6 @@ namespace rsl
         [[nodiscard]] [[rythe_always_inline]] constexpr const_reverse_iterator_type crend() const noexcept;
 
     protected:
-        template <typename... Args>
-        constexpr static bool construct_noexcept = is_nothrow_constructible_v<value_type, Args...>;
-
         [[rythe_always_inline]] constexpr bool maybe_shrink_to_static_storage() noexcept(move_construct_noexcept)
             requires(can_allocate);
 

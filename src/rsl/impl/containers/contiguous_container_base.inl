@@ -611,7 +611,7 @@ namespace rsl
             size_type Alignment>
     constexpr void contiguous_container_base<T, Iter, ConstIter, ContiguousContainerInfo, Untyped, Alignment>::shrink_to_fit()
             noexcept(move_construct_noexcept)
-        requires(can_allocate)
+        requires(can_reallocate)
     {
         if (m_size == 0ull)
         {
@@ -2248,6 +2248,11 @@ namespace rsl
                 maybe_shrink_to_static_storage();
                 return true;
             }
+        }
+
+        if constexpr (can_reallocate)
+        {
+            return false;
         }
 
         if constexpr (is_trivially_copyable_v<T>)

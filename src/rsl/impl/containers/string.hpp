@@ -5,20 +5,20 @@ namespace rsl
 {
     // TODO(Rowan): constexpr strings are still useful if the string never leaks from constant evaluation time to runtime.
     // constexpr_string is needed if you want to be able to read the results of a string at runtime.
-    template <char_type CharType = char, size_type StaticCapacity = 0ull, bool CanAllocate = true>
+    template <char_type CharType = char, size_type StaticCapacity = 0ull, bool CanAllocate = true, bool CanReallocate = CanAllocate>
     class basic_dynamic_string final :
         public contiguous_container_base<
                 CharType,
                 CharType*,
                 const CharType*,
-                contiguous_container_info<true, StaticCapacity, true, CanAllocate>>
+                contiguous_container_info<true, StaticCapacity, true, CanAllocate, CanReallocate>>
     {
     public:
         using container_base = contiguous_container_base<
                 CharType,
                 CharType*,
                 const CharType*,
-                contiguous_container_info<true, StaticCapacity, true, CanAllocate>>;
+                contiguous_container_info<true, StaticCapacity, true, CanAllocate, CanReallocate>>;
         using mem_rsc = typename container_base::mem_rsc;
         using value_type = CharType;
         using iterator_type = typename container_base::iterator_type;
