@@ -2197,7 +2197,7 @@ namespace rsl
 
             if (m_size == calc_max_size()) [[unlikely]]
             {
-                return resize_capacity_unsafe(m_memorySize * 2);
+                return resize_capacity_unsafe(multiply_ratio<growth_ratio>(m_memorySize));
             }
 
             return true;

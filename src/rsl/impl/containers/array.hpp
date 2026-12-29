@@ -11,20 +11,21 @@ namespace rsl
             size_type StaticCapacity = 0ull,
             bool CanResize = true,
             bool CanAllocate = true,
-            bool CanReallocate = CanAllocate>
+            bool CanReallocate = CanAllocate,
+            ratio_type GrowthRatio = ratio<2ll, 1ll>>
     class basic_dynamic_array :
         public contiguous_container_base<
                 T,
                 T*,
                 const T*,
-                contiguous_container_info<false, StaticCapacity, CanResize, CanAllocate, CanReallocate>>
+                contiguous_container_info<false, StaticCapacity, CanResize, CanAllocate, CanReallocate, GrowthRatio>>
     {
     public:
         using container_base = contiguous_container_base<
                 T,
                 T*,
                 const T*,
-                contiguous_container_info<false, StaticCapacity, CanResize, CanAllocate, CanReallocate>>;
+                contiguous_container_info<false, StaticCapacity, CanResize, CanAllocate, CanReallocate, GrowthRatio>>;
         using mem_rsc = typename container_base::mem_rsc;
         using value_type = T;
         using iterator_type = typename container_base::iterator_type;
@@ -34,7 +35,7 @@ namespace rsl
         using view_type = typename container_base::view_type;
         using const_view_type = typename container_base::const_view_type;
 
-        using contiguous_container_base<T, T*, const T*, contiguous_container_info<false, StaticCapacity, CanResize, CanAllocate, CanReallocate>>::
+        using contiguous_container_base<T, T*, const T*, contiguous_container_info<false, StaticCapacity, CanResize, CanAllocate, CanReallocate, GrowthRatio>>::
                 contiguous_container_base;
 
         [[rythe_always_inline]] constexpr basic_dynamic_array(const container_base& src)
@@ -64,8 +65,13 @@ namespace rsl
     template<typename T>
     using bounded_dynamic_array = basic_dynamic_array<T, 0ull, true, false>;
 
-    
-    template <typename T, typename BlockType>
+    enum struct block_array_grow_policy
+    {
+        exponential,
+        linear,
+    };
+
+    template <typename T, size_type StartBlockSize, block_array_grow_policy GrowthPolicy>
     struct block_array_iterator
     {
     public:
@@ -73,74 +79,79 @@ namespace rsl
         using value_type = T;
         using difference_type = diff_type;
 
+        [[rythe_always_inline]] constexpr block_array_iterator() = default;
+
         [[nodiscard]] [[rythe_always_inline]] constexpr reference_type operator*() const noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr const T* operator->() const noexcept;
         [[rythe_always_inline]] constexpr block_array_iterator& operator++() noexcept;
-        [[rythe_always_inline]] constexpr void operator++(int) noexcept;
         [[rythe_always_inline]] constexpr block_array_iterator operator++(int) noexcept;
         [[rythe_always_inline]] constexpr block_array_iterator& operator--() noexcept;
         [[rythe_always_inline]] constexpr block_array_iterator operator--(int) noexcept;
         [[rythe_always_inline]] constexpr block_array_iterator& operator+=(const difference_type offset) noexcept;
         [[rythe_always_inline]] constexpr block_array_iterator& operator-=(const difference_type offset) noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr reference_type operator[](const difference_type idx) const noexcept;
-        template <sentinel_for<T*> Sent>
-        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator==(const Sent& sentinel) const noexcept;
+
+        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator==(const block_array_iterator& rhs) const noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr bool operator<(const block_array_iterator& rhs) const noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr bool operator>(const block_array_iterator& rhs) const noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr bool operator<=(const block_array_iterator& rhs) const noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr bool operator>=(const block_array_iterator& rhs) const noexcept;
-        template <distinct_from<block_array_iterator> Other>
-            requires totally_ordered_with<T*, Other>
-        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator<(const Other& rhs) const noexcept;
-        template <distinct_from<block_array_iterator> Other>
-            requires totally_ordered_with<T*, Other>
-        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator>(const Other& rhs) const noexcept;
-        template <distinct_from<block_array_iterator> Other>
-            requires totally_ordered_with<T*, Other>
-        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator<=(const Other& rhs) const noexcept;
-        template <distinct_from<block_array_iterator> Other>
-            requires totally_ordered_with<T*, Other>
-        [[nodiscard]] [[rythe_always_inline]] constexpr bool operator>=(const Other& rhs) const noexcept;
 
-        [[nodiscard]] [[rythe_always_inline]] friend constexpr block_array_iterator
-                operator+(const block_array_iterator& iter, const difference_type offset) noexcept;
+        friend constexpr block_array_iterator operator+(const block_array_iterator& iter, const difference_type offset) noexcept;
+        friend constexpr block_array_iterator operator+(const difference_type offset, const block_array_iterator& iter) noexcept;
 
-        [[nodiscard]] [[rythe_always_inline]] friend constexpr block_array_iterator
-                operator+(const difference_type offset, const block_array_iterator& iter) noexcept;
-
-        [[nodiscard]] [[rythe_always_inline]] friend constexpr block_array_iterator
-                operator-(const block_array_iterator& iter, const difference_type offset) noexcept;
+        friend constexpr block_array_iterator operator-(const block_array_iterator& iter, const difference_type offset) noexcept;
+        friend constexpr block_array_iterator operator-(const difference_type offset, const block_array_iterator& iter) noexcept;
 
     private:
-        BlockType* m_blockIter;
-        T* m_itemIter;
+        array_view<T*> m_blocks;
+        size_type m_index;
     };
 
-    template<typename T, size_type BlockSize = 512ull, size_type StaticBlockCount = 0ull>
-    class basic_block_array
+    template <
+            typename T,
+            size_type StartBlockSize = 128ull,
+            size_type StaticBlockCount = 30ull,
+            bool FixedBlockCount = true,
+            block_array_grow_policy GrowthPolicy = block_array_grow_policy::exponential>
+    class basic_block_array :
+        protected contiguous_container_base<
+                T*,
+                T**,
+                T const * const *,
+                contiguous_container_info<false, StaticBlockCount, true, !FixedBlockCount, !FixedBlockCount, ratio<1ll>>>
     {
+        static_assert(is_complete_v<T>);
+        static_assert(
+                GrowthPolicy == block_array_grow_policy::linear ||
+                        ((StartBlockSize != 0ull) && ((StartBlockSize & (StartBlockSize - 1ull)) == 0ull)),
+                "StartBlockSize needs to be a power of 2 for the exponential growth policy!");
+
     public:
         using value_type = T;
-        using block_type = bounded_dynamic_array<T>;
-        using iterator_type = block_array_iterator<T, block_type>;
+        using iterator_type = block_array_iterator<T, StartBlockSize, GrowthPolicy>;
         using const_iterator_type = const_iterator<iterator_type>;
         using reverse_iterator_type = reverse_iterator<iterator_type>;
         using const_reverse_iterator_type = reverse_iterator<const_iterator_type>;
         using view_type = iterator_view<iterator_type>;
         using const_view_type = iterator_view<const_iterator_type>;
 
-        constexpr static size_type block_size = BlockSize;
+        constexpr static size_type start_block_size = StartBlockSize;
 
         constexpr static bool use_post_fix = false;
-        constexpr static size_type static_capacity = StaticBlockCount * BlockSize;
         constexpr static bool can_allocate = true;
         constexpr static bool can_reallocate = true;
         constexpr static bool can_resize = true;
+        using growth_ratio = conditional_t<GrowthPolicy == block_array_grow_policy::exponential, ratio<2ll>, ratio<1ll>>;
 
         constexpr static bool view_hash_identical = true;
 
     protected:
-        using block_storage_type = hybrid_array<bounded_dynamic_array<T>, StaticBlockCount>;
+        using container_base = contiguous_container_base<
+                T*,
+                T**,
+                T const* const*,
+                contiguous_container_info<false, StaticBlockCount, true, !FixedBlockCount, !FixedBlockCount, ratio<1ll>>>;
 
         constexpr static bool has_value_view_alternative = !is_void_v<typename internal::value_view_alternative<T>::type>;
         using value_view_alternative = optional_param_t<typename internal::value_view_alternative<T>::type>;
@@ -150,9 +161,6 @@ namespace rsl
         constexpr static bool move_assign_noexcept = is_nothrow_move_assignable_v<value_type>;
         constexpr static bool move_construct_noexcept = is_nothrow_move_constructible_v<value_type>;
 
-        constexpr static bool copy_construct_container_noexcept = is_nothrow_copy_constructible_v<block_storage_type>;
-        constexpr static bool move_construct_container_noexcept = is_nothrow_move_constructible_v<block_storage_type>;
-
         template <typename... Types>
         constexpr static bool noexcept_construct_from_all = (is_nothrow_constructible_v<value_type, Types> && ...);
 
@@ -160,12 +168,15 @@ namespace rsl
         constexpr static bool construct_noexcept = is_nothrow_constructible_v<value_type, Args...>;
 
     public:
-        [[rythe_always_inline]] constexpr basic_block_array() noexcept(is_nothrow_constructible_v<block_storage_type>);
+        using mem_rsc = typename container_base::mem_rsc;
+
+
+        [[rythe_always_inline]] constexpr basic_block_array() noexcept(is_nothrow_constructible_v<mem_rsc>);
         [[rythe_always_inline]] constexpr basic_block_array(const basic_block_array& src)
-                noexcept(copy_construct_container_noexcept);
+                noexcept(container_base::copy_construct_container_noexcept);
         [[rythe_always_inline]] constexpr basic_block_array(basic_block_array&& src)
-                noexcept(move_construct_container_noexcept);
-        constexpr virtual ~basic_block_array();
+                noexcept(container_base::move_construct_container_noexcept);
+        constexpr virtual ~basic_block_array() override;
 
         [[rythe_always_inline]] explicit constexpr basic_block_array(allocator_storage allocator) noexcept
             requires(can_allocate);
@@ -258,9 +269,6 @@ namespace rsl
         [[nodiscard]] [[rythe_always_inline]] constexpr reverse_iterator_type rend() noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr const_reverse_iterator_type rend() const noexcept;
         [[nodiscard]] [[rythe_always_inline]] constexpr const_reverse_iterator_type crend() const noexcept;
-
-    protected:
-        block_storage_type m_blockStorage;
     };
 
     template <typename T, size_type BlockSize = 512ull, size_type StaticBlockCount = 0ull>
@@ -275,6 +283,15 @@ namespace rsl
     {
         return !(lhs == rhs);
     }
+
+    template <typename T, size_type StartBlockSize = 128ull, ratio_type GrowthRatio = ratio<2, 1>>
+    using dynamic_block_array = basic_block_array<T, StartBlockSize, 0ull, false, GrowthRatio>;
+
+    template <typename T, size_type StartBlockSize, size_type StaticBlockCount, ratio_type GrowthRatio = ratio<2, 1>>
+    using hybrid_block_array = basic_block_array<T, StartBlockSize, StaticBlockCount, false, GrowthRatio>;
+
+    template <typename T, size_type StartBlockSize, size_type StaticBlockCount, ratio_type GrowthRatio = ratio<2, 1>>
+    using static_block_array = basic_block_array<T, StartBlockSize, StaticBlockCount, true, GrowthRatio>;
 } // namespace rsl
 
 #include "array.inl"

@@ -1,13 +1,14 @@
 #pragma once
 #include "../memory/memory_resource_base.hpp"
 #include "../util/container_util.hpp"
+#include "../util/ratio.hpp"
 
 #include "optional.hpp"
 #include "views.hpp"
 
 namespace rsl
 {
-    template <bool UsePostFix, size_type StaticCapacity, bool CanResize, bool CanAllocate, bool CanReallocate>
+    template <bool UsePostFix, size_type StaticCapacity, bool CanResize, bool CanAllocate, bool CanReallocate, ratio_type GrowthRatio>
     struct contiguous_container_info
     {
         static_assert(!CanAllocate || (CanAllocate && CanResize), "Allocation without resizing is not possible");
@@ -17,6 +18,7 @@ namespace rsl
         constexpr static bool can_allocate = CanAllocate;
         constexpr static bool can_reallocate = CanReallocate;
         constexpr static bool can_resize = CanResize;
+        using growth_ratio = GrowthRatio;
     };
 
     template <typename T, typename ValueType>
@@ -97,6 +99,7 @@ namespace rsl
         constexpr static bool can_allocate = ContiguousContainerInfo::can_allocate;
         constexpr static bool can_reallocate = ContiguousContainerInfo::can_reallocate;
         constexpr static bool can_resize = ContiguousContainerInfo::can_resize;
+        using growth_ratio = ContiguousContainerInfo::growth_ratio;
 
         constexpr static bool view_hash_identical = true;
 
